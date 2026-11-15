@@ -331,6 +331,29 @@ namespace LLama.Native
         [DllImport(NativeApi.libraryName, CallingConvention = CallingConvention.Cdecl)]
         private static extern unsafe nuint llama_state_seq_set_data(SafeLLamaContextHandle ctx, byte* src, nuint size, LLamaSeqId destSeqId);
 
+        /// <summary>
+        /// Get the exact size needed to copy the state of a single sequence, restricted by flags
+        /// </summary>
+        [DllImport(NativeApi.libraryName, CallingConvention = CallingConvention.Cdecl)]
+        private static extern nuint llama_state_seq_get_size_ext(SafeLLamaContextHandle ctx, LLamaSeqId seqId, LLamaStateSeqFlags flags);
+
+        /// <summary>
+        /// Copy the state of a single sequence into the specified buffer, restricted by flags
+        /// </summary>
+        /// <returns>the number of bytes written</returns>
+        [DllImport(NativeApi.libraryName, CallingConvention = CallingConvention.Cdecl)]
+        private static extern unsafe nuint llama_state_seq_get_data_ext(SafeLLamaContextHandle ctx, byte* dst, nuint size, LLamaSeqId seqId, LLamaStateSeqFlags flags);
+
+        /// <summary>
+        /// Copy the sequence data (originally copied with `llama_state_seq_get_data_ext` and the same flags) into the specified sequence
+        /// </summary>
+        /// <returns>
+        ///  - Positive: Ok
+        ///  - Zero: Failed to load
+        /// </returns>
+        [DllImport(NativeApi.libraryName, CallingConvention = CallingConvention.Cdecl)]
+        private static extern unsafe nuint llama_state_seq_set_data_ext(SafeLLamaContextHandle ctx, byte* src, nuint size, LLamaSeqId destSeqId, LLamaStateSeqFlags flags);
+
         [DllImport(NativeApi.libraryName, CallingConvention = CallingConvention.Cdecl)]
         private static extern LLamaPerfContextTimings llama_perf_context(SafeLLamaContextHandle ctx);
 
@@ -827,6 +850,49 @@ namespace LLama.Native
         public unsafe nuint SetState(byte* src, nuint size, LLamaSeqId sequence)
         {
             return llama_state_seq_set_data(this, src, size, sequence);
+        }
+
+        /// <summary>
+        /// Get the size of the memory state for a single sequence ID, restricted by <paramref name="flags"/>, when saved as bytes
+        /// </summary>
+        /// <param name="sequence"></param>
+        /// <param name="flags">Which part of the state, see <see cref="LLamaStateSeqFlags"/></param>
+        /// <returns></returns>
+        public nuint GetStateSize(LLamaSeqId sequence, LLamaStateSeqFlags flags)
+        {
+            return llama_state_seq_get_size_ext(this, sequence, flags);
+        }
+
+        /// <summary>
+        /// Get the raw state of a single sequence from this context, restricted by <paramref name="flags"/>, encoded as bytes.
+        /// Data is written into the `dest` pointer.
+        /// </summary>
+        /// <param name="dest">Destination to write to</param>
+        /// <param name="size">Number of bytes available to write to in dest (check required size with `GetStateSize(sequence, flags)`)</param>
+        /// <param name="sequence">The sequence to get state data for</param>
+        /// <param name="flags">Which part of the state, see <see cref="LLamaStateSeqFlags"/></param>
+        /// <returns>The number of bytes written to dest</returns>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown if dest is too small</exception>
+        public unsafe nuint GetState(byte* dest, nuint size, LLamaSeqId sequence, LLamaStateSeqFlags flags)
+        {
+            var required = GetStateSize(sequence, flags);
+            if (size < required)
+                throw new ArgumentOutOfRangeException(nameof(size), $"Allocated space is too small, {size} < {required}");
+
+            return llama_state_seq_get_data_ext(this, dest, size, sequence, flags);
+        }
+
+        /// <summary>
+        /// Set the raw state of a single sequence, saved with the same <paramref name="flags"/>
+        /// </summary>
+        /// <param name="src">The pointer to read the state from</param>
+        /// <param name="size">Number of bytes that can be safely read from the pointer</param>
+        /// <param name="sequence">Sequence ID to set</param>
+        /// <param name="flags">Which part of the state, see <see cref="LLamaStateSeqFlags"/></param>
+        /// <returns>Number of bytes read from the src pointer, zero if it failed to load</returns>
+        public unsafe nuint SetState(byte* src, nuint size, LLamaSeqId sequence, LLamaStateSeqFlags flags)
+        {
+            return llama_state_seq_set_data_ext(this, src, size, sequence, flags);
         }
         #endregion
 

@@ -84,6 +84,13 @@ namespace LLama.Native
         /// Returns true if the model is recurrent (like Mamba, RWKV, etc.)
         /// </summary>
         public bool IsRecurrent => llama_model_is_recurrent(this);
+
+        /// <summary>
+        /// Returns true if the model is hybrid: attention layers and recurrent layers (like Jamba, Granite 4, LFM2, Qwen3.5).
+        /// Its recurrent state cannot be rolled back to an earlier position: see <see cref="LLamaStateSeqFlags.PartialOnly"/>
+        /// to save it as a checkpoint.
+        /// </summary>
+        public bool IsHybrid => llama_model_is_hybrid(this);
         
         /// <summary>
         /// Returns true if the model is diffusion based (like LLaDA , Dream etc )  
@@ -459,6 +466,15 @@ namespace LLama.Native
         [DllImport(NativeApi.libraryName, CallingConvention = CallingConvention.Cdecl)]
         [return: MarshalAs(UnmanagedType.U1)]
         private static extern bool llama_model_is_recurrent(SafeLlamaModelHandle model);
+
+        /// <summary>
+        /// Returns true if the model is hybrid (like Jamba, Granite, etc.)
+        /// </summary>
+        /// <param name="model"></param>
+        /// <returns></returns>
+        [DllImport(NativeApi.libraryName, CallingConvention = CallingConvention.Cdecl)]
+        [return: MarshalAs(UnmanagedType.U1)]
+        private static extern bool llama_model_is_hybrid(SafeLlamaModelHandle model);
 
         [DllImport(NativeApi.libraryName, CallingConvention = CallingConvention.Cdecl)]
         [return: MarshalAs(UnmanagedType.U1)]

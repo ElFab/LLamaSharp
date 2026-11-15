@@ -124,5 +124,36 @@ namespace LLama.Unittest
 
             Assert.Equal(state1.Size, state2.Size);
         }
+
+        [Fact]
+        public void ModelIsNotHybrid()
+        {
+            Assert.False(_weights.NativeHandle.IsHybrid);
+        }
+
+        [Fact]
+        public void SequenceStateWithFlags()
+        {
+            // Make sure there's something in the context worth saving
+            var batch = new LLamaBatch();
+            batch.Add(17, 0, LLamaSeqId.Zero, true);
+            _context.Decode(batch);
+
+            // Without flags, the same state as the overloads without flags
+            var whole = _context.NativeHandle.GetStateSize(LLamaSeqId.Zero);
+            Assert.Equal(whole, _context.NativeHandle.GetStateSize(LLamaSeqId.Zero, LLamaStateSeqFlags.None));
+
+            // This model has neither a SWA cache nor a recurrent state: its partial state is its whole state
+            Assert.Equal(whole, _context.NativeHandle.GetStateSize(LLamaSeqId.Zero, LLamaStateSeqFlags.PartialOnly));
+
+            // Saved, then loaded back into the sequence with the same flags
+            using var state = _context.GetState(LLamaSeqId.Zero, LLamaStateSeqFlags.PartialOnly);
+            _context.NativeHandle.MemorySequenceRemove(LLamaSeqId.Zero, -1, -1);
+            unsafe
+            {
+                var read = _context.NativeHandle.SetState((byte*)state.DangerousGetHandle(), state.Size, LLamaSeqId.Zero, LLamaStateSeqFlags.PartialOnly);
+                Assert.Equal(state.Size, read);
+            }
+        }
     }
 }

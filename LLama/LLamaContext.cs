@@ -274,6 +274,46 @@ namespace LLama
         }
 
         /// <summary>
+        /// Get the state data of a sequence, restricted by <paramref name="flags"/>, as an opaque handle, which can be loaded
+        /// later using <see cref="LoadState(SequenceState, LLamaSeqId, LLamaStateSeqFlags)"/> with the same flags
+        /// </summary>
+        /// <param name="sequence"></param>
+        /// <param name="flags">Which part of the state, e.g. <see cref="LLamaStateSeqFlags.PartialOnly"/> for a checkpoint of the
+        /// SWA cache or of the recurrent state of a hybrid model</param>
+        /// <returns></returns>
+        public SequenceState GetState(LLamaSeqId sequence, LLamaStateSeqFlags flags)
+        {
+            var stateSize = NativeHandle.GetStateSize(sequence, flags);
+
+            // Allocate a chunk of memory large enough to hold the entire state
+            var memory = Marshal.AllocHGlobal((nint)stateSize);
+            try
+            {
+                // Copy the state data into memory, discover the actual size required
+                nuint actualSize;
+                unsafe
+                {
+                    actualSize = NativeHandle.GetState((byte*)memory, stateSize, sequence, flags);
+                }
+
+                Debug.Assert(actualSize == stateSize);
+
+                // Wrap memory in a "state"
+                var state = new SequenceState(memory, actualSize);
+
+                // Set memory to zero, to prevent it being freed in finally block
+                memory = IntPtr.Zero;
+
+                return state;
+            }
+            finally
+            {
+                if (memory != IntPtr.Zero)
+                    Marshal.FreeHGlobal(memory);
+            }
+        }
+
+        /// <summary>
         /// Load the state from specified path.
         /// </summary>
         /// <param name="filename"></param>
@@ -348,6 +388,21 @@ namespace LLama
             unsafe
             {
                 NativeHandle.SetState((byte*)state.DangerousGetHandle(), state.Size, sequence);
+            }
+        }
+
+        /// <summary>
+        /// Load the state from memory into a particular sequence, saved with the same <paramref name="flags"/>
+        /// (<see cref="GetState(LLamaSeqId, LLamaStateSeqFlags)"/>)
+        /// </summary>
+        /// <param name="state"></param>
+        /// <param name="sequence"></param>
+        /// <param name="flags">Which part of the state, see <see cref="LLamaStateSeqFlags"/></param>
+        public void LoadState(SequenceState state, LLamaSeqId sequence, LLamaStateSeqFlags flags)
+        {
+            unsafe
+            {
+                NativeHandle.SetState((byte*)state.DangerousGetHandle(), state.Size, sequence, flags);
             }
         }
         #endregion
