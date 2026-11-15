@@ -413,8 +413,6 @@ namespace LLama
                     var fillerCount = totalPositions - tokens.Count;
                     if (fillerCount > 0)
                         _embed_inps.AddRange(Enumerable.Repeat(fillerToken, fillerCount));
-
-                    args.RemainedTokens -= tokens.Count;
                 }
             }
             catch

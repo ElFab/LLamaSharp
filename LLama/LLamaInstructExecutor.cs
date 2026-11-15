@@ -180,8 +180,6 @@ namespace LLama
                         _embed_inps.AddRange(line_inp);
 
                         _embed_inps.AddRange(_inp_sfx);
-
-                        args.RemainedTokens -= line_inp.Length;
                     }
                     else
                     {

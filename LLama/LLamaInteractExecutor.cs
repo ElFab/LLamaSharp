@@ -156,7 +156,6 @@ namespace LLama
                     {
                         var lineInput = Context.Tokenize(text, false, true);
                         _embed_inps.AddRange(lineInput);
-                        args.RemainedTokens -= lineInput.Length;
                     }
                     else
                     {
