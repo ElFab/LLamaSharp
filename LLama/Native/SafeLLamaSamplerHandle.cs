@@ -776,6 +776,8 @@ internal struct LLamaSamplerINative
     public IntPtr BackendAccept;
     public IntPtr BackendApply;
     public IntPtr BackendSetInput;
+    public IntPtr BackendReset;
+    public IntPtr CopyState;
 }
 
 /// <summary>

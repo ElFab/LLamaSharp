@@ -49,7 +49,12 @@ namespace LLama.Native
         /// max outputs in a ubatch (0 = n_batch)
         /// </summary>
         public uint n_outputs_max;
-        
+
+        /// <summary>
+        /// max outputs per sequence (0 = n_outputs_max)
+        /// </summary>
+        public uint n_outputs_max_per_seq;
+
         /// <summary>
         /// number of threads to use for generation
         /// </summary>
@@ -146,6 +151,11 @@ namespace LLama.Native
         /// data type for V cache. <b>EXPERIMENTAL</b>
         /// </summary>
         public GGMLType type_v;
+
+        /// <summary>
+        /// device cache in bytes for the experts kept in host memory, split among the devices like the layers, 0 = disabled [EXPERIMENTAL]
+        /// </summary>
+        public nuint moe_cache_size;
 
         //todo: implement abort callback support
         /// <summary>

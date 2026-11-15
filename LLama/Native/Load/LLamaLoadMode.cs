@@ -7,6 +7,11 @@ namespace LLama.Native;
 public enum LLamaLoadMode
 {
     /// <summary>
+    /// auto-detect based on device capabilities
+    /// </summary>
+    Auto = -1,
+
+    /// <summary>
     /// no special loading mode
     /// </summary>
     None = 0,
@@ -30,6 +35,28 @@ public enum LLamaLoadMode
     /// Use direct I/O if available
     /// </summary>
     DirectIO = 4,
+}
+
+/// <summary>
+/// On-demand reading of the tensors marked by the architecture
+/// </summary>
+/// <remarks>llama_lazy_mode</remarks>
+public enum LLamaLazyMode
+{
+    /// <summary>
+    /// always read the whole tensor up front
+    /// </summary>
+    Off = 0,
+
+    /// <summary>
+    /// lazy only for marked tensors larger than 4 GiB (requires mmap)
+    /// </summary>
+    Auto = 1,
+
+    /// <summary>
+    /// read the rows of tensors marked by the arch on demand (requires mmap)
+    /// </summary>
+    On = 2,
 }
 
 public static partial class NativeApi
