@@ -489,16 +489,18 @@ public sealed class SafeLLamaSamplerChainHandle
     ///
     /// Avoid using on the full vocabulary as searching for repeated tokens can become slow. For example, apply top-k or top-p sampling first.
     /// </summary>
+    /// <param name="vocabSize">Number of tokens in the vocabulary (<see cref="SafeLlamaModelHandle.Vocabulary.Count"/>)</param>
     /// <param name="penaltyCount">How many tokens of history to consider when calculating penalties</param>
     /// <param name="repeat">Repetition penalty</param>
     /// <param name="freq">Frequency penalty</param>
     /// <param name="presence">Presence penalty</param>
     /// <returns></returns>
-    public void AddPenalties(int penaltyCount, float repeat, float freq, float presence)
+    public void AddPenalties(int vocabSize, int penaltyCount, float repeat, float freq, float presence)
     {
         llama_sampler_chain_add(
             this,
             llama_sampler_init_penalties(
+                vocabSize,
                 penaltyCount,
                 repeat,
                 freq,
@@ -509,6 +511,7 @@ public sealed class SafeLLamaSamplerChainHandle
         // ReSharper disable InconsistentNaming
         [DllImport(NativeApi.libraryName, CallingConvention = CallingConvention.Cdecl)]
         static extern IntPtr llama_sampler_init_penalties(
+            int n_vocab,
             int penalty_last_n,     // last n tokens to penalize (0 = disable penalty, -1 = context size)
             float penalty_repeat,   // 1.0 = disabled
             float penalty_freq,     // 0.0 = disabled
@@ -546,7 +549,6 @@ public sealed class SafeLLamaSamplerChainHandle
                 this,
                 llama_sampler_init_dry(
                     model.Vocab.VocabNative,
-                    model.ContextSize,
                     multiplier,
                     @base,
                     allowedLength,
@@ -565,7 +567,6 @@ public sealed class SafeLLamaSamplerChainHandle
         [DllImport(NativeApi.libraryName, CallingConvention = CallingConvention.Cdecl)]
         static extern unsafe IntPtr llama_sampler_init_dry(
             LLamaVocabNative* vocab,
-            int n_ctx_train,
             float dry_multiplier,
             float dry_base,
             int    dry_allowed_length,

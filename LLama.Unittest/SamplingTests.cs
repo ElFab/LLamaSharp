@@ -164,7 +164,7 @@ namespace LLama.Unittest
             var chain = SafeLLamaSamplerChainHandle.Create(LLamaSamplerChainParams.Default());
 
             chain.AddPenalties(
-                penaltyCount: 60, repeat: 1, freq: 0, presence: 0
+                vocabSize: context.Vocab.Count, penaltyCount: 60, repeat: 1, freq: 0, presence: 0
             );
 
             if (logit_bias != null) { chain.AddLogitBias(context.Vocab.Count, logit_bias); }

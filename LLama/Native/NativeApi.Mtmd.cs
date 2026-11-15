@@ -334,21 +334,45 @@ public static partial class NativeApi
     [DllImport(mtmdLibraryName, EntryPoint = "mtmd_test_create_input_chunks", CallingConvention = CallingConvention.Cdecl)]
     internal static extern IntPtr mtmd_test_create_input_chunks();
 
+    /// <remarks>mtmd_helper_video_init_params</remarks>
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct mtmd_helper_video_init_params
+    {
+        /// <summary>desired output fps; &lt;= 0 means use the video's native fps</summary>
+        public float fps_target;
+        /// <summary>directory containing ffmpeg/ffprobe binaries; NULL means search PATH</summary>
+        public IntPtr ffmpeg_bin_dir;
+        /// <summary>interval for adding timestamp as text chunk; &lt;= 0 means no timestamp</summary>
+        public long timestamp_interval_ms;
+        /// <summary>frames only, also for models that hear the soundtrack of a video (bool)</summary>
+        public byte no_soundtrack;
+    }
+
+    /// <remarks>mtmd_helper_init_opt: options of mtmd_helper_bitmap_init_from_*, passed by value</remarks>
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct mtmd_helper_init_opt
+    {
+        public mtmd_helper_video_init_params video_params;
+    }
+
+    [DllImport(mtmdLibraryName, EntryPoint = "mtmd_helper_init_opt_default", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern mtmd_helper_init_opt mtmd_helper_init_opt_default();
+
     [DllImport(mtmdLibraryName, EntryPoint = "mtmd_helper_bitmap_init_from_file", CallingConvention = CallingConvention.Cdecl)]
-    private static extern unsafe mtmd_helper_bitmap_wrapper mtmd_helper_bitmap_init_from_file_native(SafeMtmdModelHandle ctx, byte* fname, bool placeholder);
+    private static extern unsafe mtmd_helper_bitmap_wrapper mtmd_helper_bitmap_init_from_file_native(SafeMtmdModelHandle ctx, byte* fname, [MarshalAs(UnmanagedType.I1)] bool placeholder, mtmd_helper_init_opt opt);
 
     internal static unsafe IntPtr mtmd_helper_bitmap_init_from_file(SafeMtmdModelHandle ctx, string fname)
     {
         using var pinned = PinnedUtf8String.Create(fname) ?? throw new ArgumentNullException(nameof(fname));
-        return mtmd_helper_bitmap_init_from_file_native(ctx, (byte*)pinned.Pointer, false).bitmap;
+        return mtmd_helper_bitmap_init_from_file_native(ctx, (byte*)pinned.Pointer, false, mtmd_helper_init_opt_default()).bitmap;
     }
 
     [DllImport(mtmdLibraryName, EntryPoint = "mtmd_helper_bitmap_init_from_buf", CallingConvention = CallingConvention.Cdecl)]
-    internal static extern unsafe mtmd_helper_bitmap_wrapper mtmd_helper_bitmap_init_from_buf_native(SafeMtmdModelHandle ctx, byte* buf, nuint len, bool placeholder);
+    internal static extern unsafe mtmd_helper_bitmap_wrapper mtmd_helper_bitmap_init_from_buf_native(SafeMtmdModelHandle ctx, byte* buf, nuint len, [MarshalAs(UnmanagedType.I1)] bool placeholder, mtmd_helper_init_opt opt);
 
     internal static unsafe IntPtr mtmd_helper_bitmap_init_from_buf(SafeMtmdModelHandle ctx, byte* buf, nuint len)
     {
-        return mtmd_helper_bitmap_init_from_buf_native(ctx, buf, len, false).bitmap;
+        return mtmd_helper_bitmap_init_from_buf_native(ctx, buf, len, false, mtmd_helper_init_opt_default()).bitmap;
     }
 
     [DllImport(mtmdLibraryName, EntryPoint = "mtmd_helper_get_n_tokens", CallingConvention = CallingConvention.Cdecl)]
