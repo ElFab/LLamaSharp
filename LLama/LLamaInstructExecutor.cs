@@ -152,7 +152,9 @@ namespace LLama
             {
                 // When running the first input (prompt) in interactive mode, we should specially process it.
                 if (text == null) throw new ArgumentException("Prompt cannot be null to trigger continuation if a prompt has not been provided previously.");
-                if (!IsMultiModal)
+                // Without media to evaluate, the input takes the text path even when a multimodal model is loaded: it is then
+                // evaluated as with a text model (context overflow handling, prefix reuse, repetition penalty window).
+                if (!IsMultiModal || Embeds.Count == 0)
                 {
                     _embed_inps = Context.Tokenize(text, true, true).ToList();
                 }
@@ -172,7 +174,7 @@ namespace LLama
                     {
                         text += "\n";
                     }
-                    if (!IsMultiModal)
+                    if (!IsMultiModal || Embeds.Count == 0)
                     {
                         _embed_inps.AddRange(_inp_pfx);
 
