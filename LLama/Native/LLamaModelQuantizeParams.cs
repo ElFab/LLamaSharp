@@ -110,6 +110,11 @@ namespace LLama.Native
         public IntPtr prune_layers; // int32 *
 
         /// <summary>
+        /// max bytes of tensor rows kept in memory at once, 0 = default (8 GiB)
+        /// </summary>
+        public nuint max_buf_size;
+
+        /// <summary>
         /// Create a LLamaModelQuantizeParams with default values
         /// </summary>
         /// <returns></returns>

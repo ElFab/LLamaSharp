@@ -43,7 +43,17 @@ public struct LLamaPerfContextTimings
     /// number of times a ggml compute graph had been reused
     /// </summary>
     private int n_reused;
-    
+
+    /// <summary>
+    /// number of graph reallocations during inference with an unchanged graph size
+    /// </summary>
+    private int n_reallocs_same;
+
+    /// <summary>
+    /// number of graph reallocations during inference with a changed graph size
+    /// </summary>
+    private int n_reallocs_diff;
+
     /// <summary>
     /// Timestamp when reset was last called
     /// </summary>
@@ -73,6 +83,21 @@ public struct LLamaPerfContextTimings
     /// number of eval calls
     /// </summary>
     public readonly int TokensEvaluated => n_eval;
+
+    /// <summary>
+    /// number of times a ggml compute graph had been reused
+    /// </summary>
+    public readonly int GraphsReused => n_reused;
+
+    /// <summary>
+    /// number of graph reallocations during inference with an unchanged graph size
+    /// </summary>
+    public readonly int GraphReallocationsSameSize => n_reallocs_same;
+
+    /// <summary>
+    /// number of graph reallocations during inference with a changed graph size
+    /// </summary>
+    public readonly int GraphReallocationsNewSize => n_reallocs_diff;
 }
 
 /// <summary>
