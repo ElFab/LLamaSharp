@@ -43,7 +43,7 @@ public struct LLamaPerfContextTimings
     /// number of times a ggml compute graph had been reused
     /// </summary>
     private int n_reused;
-
+    
     /// <summary>
     /// number of graph reallocations during inference with an unchanged graph size
     /// </summary>

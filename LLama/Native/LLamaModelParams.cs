@@ -33,7 +33,7 @@ namespace LLama.Native
         /// How to load the model
         /// </summary>
         public LLamaLoadMode load_mode;
-
+        
         /// <summary>
         /// on-demand reading of tensors marked by the arch
         /// </summary>
