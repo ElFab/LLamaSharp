@@ -17,6 +17,10 @@ public static partial class NativeApi
     internal struct mtmd_context_params
     {
         [MarshalAs(UnmanagedType.I1)] public bool use_gpu;
+        /// <summary>
+        /// ggml_backend_dev_t used when use_gpu is true (NULL: the default device)
+        /// </summary>
+        public IntPtr device;
         [MarshalAs(UnmanagedType.I1)] public bool print_timings;
         public int n_threads;
         public IntPtr image_marker;
