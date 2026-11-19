@@ -114,8 +114,7 @@ namespace LLama.Native
         public static SafeLLamaContextHandle Create(SafeLlamaModelHandle model, LLamaContextParams lparams)
         {
             var ctx = llama_init_from_model(model, lparams);
-            // A P/Invoke that returns a SafeHandle never returns null: when llama.cpp returns NULL, the handle wraps a null pointer.
-            if (ctx == null || ctx.IsInvalid)
+            if (ctx == null)
                 throw new RuntimeError("Failed to create context from model");
 
             // Increment the model reference count while this context exists.
