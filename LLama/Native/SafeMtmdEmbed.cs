@@ -22,12 +22,26 @@ namespace LLama.Native
             }
         }
 
-        private SafeMtmdEmbed(IntPtr ptr)
+        // Video read by ffmpeg (mtmd_helper_video*): the lazy bitmap takes its frames from it when it is tokenized. Freed with the bitmap.
+        private IntPtr _video;
+
+        private SafeMtmdEmbed(IntPtr ptr, IntPtr video = default)
             : base(ptr, ownsHandle: true)
         {
+            _video = video;
             if (IsInvalid)
+            {
+                if (video != IntPtr.Zero)
+                    NativeApi.mtmd_helper_video_free(video);
                 throw new InvalidOperationException("Failed to create MTMD bitmap.");
+            }
         }
+
+        /// <summary>
+        /// The embedding is a video: a lazy bitmap whose frames (and time marks) are read by ffmpeg when it is tokenized. It can be
+        /// tokenized only once (the frames are read as a stream).
+        /// </summary>
+        public bool IsVideo => _video != IntPtr.Zero;
 
         #region Create Embed
         /// <summary>
@@ -93,6 +107,57 @@ namespace LLama.Native
 
             var native = NativeApi.mtmd_helper_bitmap_init_from_file(mtmdContext, fullPath);
             return native == IntPtr.Zero ? null : new SafeMtmdEmbed(native);
+        }
+
+        /// <summary>
+        /// Like <see cref="FromMediaFile(SafeMtmdModelHandle, string)"/>, a video included: libmtmd recognizes images and sounds
+        /// first, anything else is opened as a video with <paramref name="video"/> (needs ffmpeg / ffprobe and a libmtmd built with
+        /// <c>MTMD_VIDEO</c>). The video stays open until this embedding is disposed.
+        /// </summary>
+        /// <returns>Managed wrapper when decoding succeeds; otherwise <c>null</c> (for a video: ffprobe not found, or not a video).</returns>
+        public static SafeMtmdEmbed? FromMediaFile(SafeMtmdModelHandle mtmdContext, string path, MtmdVideoOptions video)
+        {
+            var fullPath = Path.GetFullPath(path);
+            using (var fs = new FileStream(fullPath, FileMode.Open, FileAccess.Read))
+                if (!fs.CanRead)
+                    throw new InvalidOperationException($"Media file '{path}' is not readable");
+
+            var wrapper = NativeApi.mtmd_helper_bitmap_init_from_file(mtmdContext, fullPath, video ?? new MtmdVideoOptions());
+            if (wrapper.bitmap == IntPtr.Zero)
+            {
+                if (wrapper.video_ctx != IntPtr.Zero)
+                    NativeApi.mtmd_helper_video_free(wrapper.video_ctx);
+                return null;
+            }
+            return new SafeMtmdEmbed(wrapper.bitmap, wrapper.video_ctx);
+        }
+
+        /// <summary>
+        /// What ffprobe says of a video file, at the rate <paramref name="video"/> asks for (nothing is decoded); null if it cannot
+        /// be opened as a video (ffprobe not found, not a video, libmtmd without <c>MTMD_VIDEO</c>).
+        /// </summary>
+        public static MtmdVideoInfo? ProbeVideo(SafeMtmdModelHandle mtmdContext, string path, MtmdVideoOptions video)
+        {
+            IntPtr ctx;
+            try
+            {
+                ctx = NativeApi.mtmd_helper_video_init(mtmdContext, Path.GetFullPath(path), video ?? new MtmdVideoOptions());
+            }
+            catch (EntryPointNotFoundException)
+            {
+                return null;   // libmtmd built without video support
+            }
+            if (ctx == IntPtr.Zero)
+                return null;
+            try
+            {
+                var info = NativeApi.mtmd_helper_video_get_info(ctx);
+                return new MtmdVideoInfo(info.width, info.height, info.fps, info.n_frames);
+            }
+            finally
+            {
+                NativeApi.mtmd_helper_video_free(ctx);
+            }
         }
 
         /// <summary>
@@ -255,6 +320,10 @@ namespace LLama.Native
                 NativeApi.mtmd_bitmap_free(handle);
                 SetHandle(IntPtr.Zero);
             }
+            // After the bitmap: a lazy bitmap reads its frames from the video
+            var video = System.Threading.Interlocked.Exchange(ref _video, IntPtr.Zero);
+            if (video != IntPtr.Zero)
+                NativeApi.mtmd_helper_video_free(video);
 
             return true;
         }

@@ -83,6 +83,28 @@ namespace LLama.Native
         }
 
         /// <summary>
+        /// Load media from disk, a video included (<see cref="SafeMtmdEmbed.FromMediaFile(SafeMtmdModelHandle, string, MtmdVideoOptions)"/>),
+        /// and queue it for the next tokenize call.
+        /// </summary>
+        /// <exception cref="RuntimeError">The native loader failed to ingest the file (for a video: ffprobe not found, or not a video).</exception>
+        public SafeMtmdEmbed LoadMediaFromFile(string path, MtmdVideoOptions video)
+        {
+            EnsureNotDisposed();
+
+            var embed = SafeMtmdEmbed.FromMediaFile(this, path, video)
+                ?? throw new RuntimeError($"Failed to load media '{path}'.");
+            _pendingMedia.Add(embed);
+            return embed;
+        }
+
+        /// <summary>What ffprobe says of a video file (<see cref="SafeMtmdEmbed.ProbeVideo"/>); null if it cannot be opened as a video.</summary>
+        public MtmdVideoInfo? ProbeVideo(string path, MtmdVideoOptions video)
+        {
+            EnsureNotDisposed();
+            return SafeMtmdEmbed.ProbeVideo(this, path, video);
+        }
+
+        /// <summary>
         /// Load media from an in-memory buffer and queue it for the next tokenize call.
         /// </summary>
         /// <param name="buffer">Binary buffer containing the encoded media data.</param>

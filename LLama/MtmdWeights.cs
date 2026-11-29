@@ -82,6 +82,15 @@ public sealed class MtmdWeights
     public SafeMtmdEmbed LoadMedia(string path) => NativeHandle.LoadMediaFromFile(path);
 
     /// <summary>
+    /// Load media from disk, a video included (read by ffmpeg with <paramref name="video"/>), and keep it pending for the next
+    /// tokenize call.
+    /// </summary>
+    public SafeMtmdEmbed LoadMedia(string path, MtmdVideoOptions video) => NativeHandle.LoadMediaFromFile(path, video);
+
+    /// <summary>What ffprobe says of a video file, at the rate <paramref name="video"/> asks for; null if it cannot be opened as a video.</summary>
+    public MtmdVideoInfo? ProbeVideo(string path, MtmdVideoOptions video) => NativeHandle.ProbeVideo(path, video);
+
+    /// <summary>
     /// Load media from an in-memory buffer and keep it pending for the next tokenize call.
     /// </summary>
     public SafeMtmdEmbed LoadMedia(ReadOnlySpan<byte> data) => NativeHandle.LoadMediaFromBuffer(data);

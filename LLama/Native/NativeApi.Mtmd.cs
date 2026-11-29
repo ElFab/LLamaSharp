@@ -367,6 +367,51 @@ public static partial class NativeApi
         return mtmd_helper_bitmap_init_from_file_native(ctx, (byte*)pinned.Pointer, false, mtmd_helper_init_opt_default()).bitmap;
     }
 
+    /// <summary>
+    /// Like <see cref="mtmd_helper_bitmap_init_from_file(SafeMtmdModelHandle, string)"/>, with the video options, and returning the
+    /// video context too: for a video, the bitmap is lazy and reads its frames from <c>video_ctx</c> when it is tokenized, so the
+    /// caller must keep <c>video_ctx</c> alive until then and free it after (<see cref="mtmd_helper_video_free"/>).
+    /// </summary>
+    internal static unsafe mtmd_helper_bitmap_wrapper mtmd_helper_bitmap_init_from_file(SafeMtmdModelHandle ctx, string fname, MtmdVideoOptions video)
+    {
+        using var pinned = PinnedUtf8String.Create(fname) ?? throw new ArgumentNullException(nameof(fname));
+        using var folder = PinnedUtf8String.Create(video.FfmpegFolder);
+        var opt = mtmd_helper_init_opt_default();
+        video.ApplyTo(ref opt.video_params, folder?.Pointer ?? IntPtr.Zero);
+        return mtmd_helper_bitmap_init_from_file_native(ctx, (byte*)pinned.Pointer, false, opt);
+    }
+
+    /// <remarks>mtmd_helper_video_info</remarks>
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct mtmd_helper_video_info
+    {
+        public uint width;
+        public uint height;
+        /// <summary>effective fps (fps_target if set, else original video fps)</summary>
+        public float fps;
+        /// <summary>estimated total frames at effective fps (-1 if unknown)</summary>
+        public int n_frames;
+    }
+
+    [DllImport(mtmdLibraryName, EntryPoint = "mtmd_helper_video_init", CallingConvention = CallingConvention.Cdecl)]
+    private static extern unsafe IntPtr mtmd_helper_video_init_native(SafeMtmdModelHandle mctx, byte* path, mtmd_helper_video_init_params params_);
+
+    /// <summary>Opens a video with ffprobe (no frame decoded yet); <see cref="IntPtr.Zero"/> on failure (ffprobe not found, file unreadable…).</summary>
+    internal static unsafe IntPtr mtmd_helper_video_init(SafeMtmdModelHandle mctx, string path, MtmdVideoOptions video)
+    {
+        using var pinned = PinnedUtf8String.Create(path) ?? throw new ArgumentNullException(nameof(path));
+        using var folder = PinnedUtf8String.Create(video.FfmpegFolder);
+        var p = mtmd_helper_init_opt_default().video_params;
+        video.ApplyTo(ref p, folder?.Pointer ?? IntPtr.Zero);
+        return mtmd_helper_video_init_native(mctx, (byte*)pinned.Pointer, p);
+    }
+
+    [DllImport(mtmdLibraryName, EntryPoint = "mtmd_helper_video_free", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void mtmd_helper_video_free(IntPtr ctx);
+
+    [DllImport(mtmdLibraryName, EntryPoint = "mtmd_helper_video_get_info", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern mtmd_helper_video_info mtmd_helper_video_get_info(IntPtr ctx);
+
     [DllImport(mtmdLibraryName, EntryPoint = "mtmd_helper_bitmap_init_from_buf", CallingConvention = CallingConvention.Cdecl)]
     internal static extern unsafe mtmd_helper_bitmap_wrapper mtmd_helper_bitmap_init_from_buf_native(SafeMtmdModelHandle ctx, byte* buf, nuint len, [MarshalAs(UnmanagedType.I1)] bool placeholder, mtmd_helper_init_opt opt);
 
