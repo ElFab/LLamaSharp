@@ -115,6 +115,51 @@ namespace LLama.Native
         public nuint max_buf_size;
 
         /// <summary>
+        /// pointer to activations data
+        /// </summary>
+        public IntPtr activations; // LLamaModelImatrixData *
+
+        /// <summary>
+        /// pointer to statistics data
+        /// </summary>
+        public IntPtr statistics; // LLamaModelImatrixData *
+
+        /// <summary>
+        /// pointer to statistics schema names
+        /// </summary>
+        public IntPtr stats_schema; // const char * const *
+
+        /// <summary>
+        /// target bits per weight (bpw)
+        /// </summary>
+        public float target_bpw;
+
+        /// <summary>
+        /// target file size in bytes
+        /// </summary>
+        public long target_size;
+
+        /// <summary>
+        /// pointer to bpw state file
+        /// </summary>
+        public IntPtr state_file; // const char *
+
+        /// <summary>
+        /// pointer to excluded GGML_TYPEs
+        /// </summary>
+        public IntPtr target_exclude; // const enum ggml_type *
+
+        /// <summary>
+        /// callback to abort quantization
+        /// </summary>
+        public IntPtr abort_callback; // ggml_abort_callback
+
+        /// <summary>
+        /// pointer to user data for abort_callback
+        /// </summary>
+        public IntPtr abort_callback_data;
+
+        /// <summary>
         /// Create a LLamaModelQuantizeParams with default values
         /// </summary>
         /// <returns></returns>

@@ -26,6 +26,12 @@ namespace LLama
         /// </summary>
         public bool DecodeSpecialTokens { get; set; }
 
+        /// <summary>
+        /// Tokens always converted to text, even special ones when <see cref="DecodeSpecialTokens"/> is false (like the
+        /// "preserved tokens" of llama-server): e.g. the thinking tags of a model whose vocabulary marks them as control tokens.
+        /// </summary>
+        public ISet<LLamaToken> PreservedTokens { get; } = new HashSet<LLamaToken>();
+
         #region constructors
         /// <summary>
         /// Create a new decoder
@@ -79,7 +85,7 @@ namespace LLama
             try
             {
                 // Convert this token into bytes
-                var bytesAvailable = TokenToBytes(ref bytesArr, token, _weights, DecodeSpecialTokens).Length;
+                var bytesAvailable = TokenToBytes(ref bytesArr, token, _weights, DecodeSpecialTokens || PreservedTokens.Contains(token)).Length;
 
                 // Convert those bytes into characters
                 var bytesOffset = 0;
@@ -124,7 +130,7 @@ namespace LLama
                     bytes = ArrayPool<byte>.Shared.Rent((int)(l * 2));
 
                     // Get bytes, this time it can't fail
-                    l = model.TokenToSpan(token, bytes);
+                    l = model.TokenToSpan(token, bytes, 0, special);
                 }
 
                 Debug.Assert(l <= bytes.Length);

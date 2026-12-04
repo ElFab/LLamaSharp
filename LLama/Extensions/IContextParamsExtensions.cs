@@ -41,7 +41,7 @@ namespace LLama.Extensions
             result.yarn_orig_ctx = @params.YarnOriginalContext ?? 0;
             result.rope_scaling_type = @params.YarnScalingType ?? RopeScalingType.Unspecified;
             
-            result.defrag_threshold = @params.DefragThreshold ?? -1;
+            // DefragThreshold: llama_context_params.defrag_thold was removed from llama.cpp, the value is ignored.
 
             result.cb_eval = IntPtr.Zero;
             result.cb_eval_user_data = IntPtr.Zero;

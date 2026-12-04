@@ -346,6 +346,8 @@ public static partial class NativeApi
         public long timestamp_interval_ms;
         /// <summary>frames only, also for models that hear the soundtrack of a video (bool)</summary>
         public byte no_soundtrack;
+        /// <summary>mtmd_helper_video_decoder*: NULL means ffmpeg (requires MTMD_VIDEO)</summary>
+        public IntPtr decoder;
     }
 
     /// <remarks>mtmd_helper_init_opt: options of mtmd_helper_bitmap_init_from_*, passed by value</remarks>

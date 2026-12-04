@@ -96,6 +96,12 @@ namespace LLama
         private readonly StreamingTokenDecoder _decoder;
 
         /// <summary>
+        /// Tokens written to the output text even when they are special (see <see cref="StreamingTokenDecoder.PreservedTokens"/>):
+        /// e.g. the thinking tags of a model whose vocabulary marks them as control tokens.
+        /// </summary>
+        public ISet<LLamaToken> PreservedTokens => _decoder.PreservedTokens;
+
+        /// <summary>
         /// Initialize a stateful executor bound to a specific context.
         /// </summary>
         /// <param name="context">LLama context used for all native interactions.</param>

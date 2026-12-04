@@ -307,14 +307,6 @@ namespace LLama.Native
         }
 
 
-        /// <summary>
-        /// Get the number of tokens in the model vocabulary
-        /// </summary>
-        /// <param name="model"></param>
-        /// <returns></returns>
-        [DllImport(NativeApi.libraryName, CallingConvention = CallingConvention.Cdecl)]
-        private static extern int llama_n_vocab(SafeLlamaModelHandle model);
-
         [DllImport(NativeApi.libraryName, CallingConvention = CallingConvention.Cdecl)]
         private static extern LLamaRopeType llama_model_rope_type(SafeLlamaModelHandle model);
 

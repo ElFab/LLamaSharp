@@ -125,11 +125,6 @@ namespace LLama.Native
         /// </summary>
         public uint yarn_orig_ctx;
 
-        /// <summary>
-        /// defragment the KV cache if holes/size &gt; defrag_threshold, Set to &lt;= 0 to disable (default)
-        /// </summary>
-        public float defrag_threshold;
-
         //todo: implement cb_eval callback support
         /// <summary>
         /// ggml_backend_sched_eval_callback
@@ -156,6 +151,11 @@ namespace LLama.Native
         /// device cache in bytes for the experts kept in host memory, split among the devices like the layers, 0 = disabled [EXPERIMENTAL]
         /// </summary>
         public nuint moe_cache_size;
+
+        /// <summary>
+        /// share of the MoE cache misses computed on the CPU instead of uploaded, 0 = all uploaded [EXPERIMENTAL]
+        /// </summary>
+        public float moe_cache_cpu_share;
 
         //todo: implement abort callback support
         /// <summary>
