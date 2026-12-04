@@ -71,6 +71,28 @@ namespace LLama
         }
 
         /// <summary>
+        /// Load weights into memory, from a model whose GGUF parts are not all next to its first file
+        /// </summary>
+        /// <param name="params"></param>
+        /// <param name="shards">Other GGUF files of the model, see <see cref="SafeLlamaModelHandle.LoadFromSplits"/>; none: like <see cref="LoadFromFile(IModelParams)"/></param>
+        /// <returns></returns>
+        public static LLamaWeights LoadFromFile(IModelParams @params, IReadOnlyList<string> shards)
+        {
+            using var pin = @params.ToLlamaModelParams(out var lparams);
+            return new LLamaWeights(Load(@params.ModelPath, shards, lparams));
+        }
+
+        private static SafeLlamaModelHandle Load(string modelPath, IReadOnlyList<string> shards, LLamaModelParams lparams)
+        {
+            if (shards.Count == 0)
+                return SafeLlamaModelHandle.LoadFromFile(modelPath, lparams);
+
+            var paths = new List<string>(shards.Count + 1) { modelPath };
+            paths.AddRange(shards);
+            return SafeLlamaModelHandle.LoadFromSplits(paths, lparams);
+        }
+
+        /// <summary>
         /// Load weights into memory
         /// </summary>
         /// <param name="params">Parameters to use to load the model</param>
@@ -79,11 +101,27 @@ namespace LLama
         /// <returns></returns>
         /// <exception cref="LoadWeightsFailedException">Thrown if weights failed to load for any reason. e.g. Invalid file format or loading cancelled.</exception>
         /// <exception cref="OperationCanceledException">Thrown if the cancellation token is cancelled.</exception>
-        public static async Task<LLamaWeights> LoadFromFileAsync(IModelParams @params, CancellationToken token = default, IProgress<float>? progressReporter = null)
+        public static Task<LLamaWeights> LoadFromFileAsync(IModelParams @params, CancellationToken token = default, IProgress<float>? progressReporter = null)
+        {
+            return LoadFromFileAsync(@params, Array.Empty<string>(), token, progressReporter);
+        }
+
+        /// <summary>
+        /// Load weights into memory, from a model whose GGUF parts are not all next to its first file
+        /// </summary>
+        /// <param name="params">Parameters to use to load the model</param>
+        /// <param name="shards">Other GGUF files of the model, see <see cref="SafeLlamaModelHandle.LoadFromSplits"/>; none: the model file alone</param>
+        /// <param name="token">A cancellation token that can interrupt model loading</param>
+        /// <param name="progressReporter">Receives progress updates as the model loads (0 to 1)</param>
+        /// <returns></returns>
+        /// <exception cref="LoadWeightsFailedException">Thrown if weights failed to load for any reason. e.g. Invalid file format or loading cancelled.</exception>
+        /// <exception cref="OperationCanceledException">Thrown if the cancellation token is cancelled.</exception>
+        public static async Task<LLamaWeights> LoadFromFileAsync(IModelParams @params, IReadOnlyList<string> shards, CancellationToken token = default, IProgress<float>? progressReporter = null)
         {
             // don't touch the @params object inside the task, it might be changed
             // externally! Save a copy of everything that we need later.
             var modelPath = @params.ModelPath;
+            var otherParts = new List<string>(shards);
 
             using (@params.ToLlamaModelParams(out var lparams))
             {
@@ -115,7 +153,7 @@ namespace LLama
                     try
                     {
                         // Load the model
-                        var weights = SafeLlamaModelHandle.LoadFromFile(modelPath, lparams);
+                        var weights = Load(modelPath, otherParts, lparams);
 
                         // Update progress reporter to indicate completion
                         progressReporter?.Report(1);

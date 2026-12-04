@@ -161,6 +161,55 @@ namespace LLama.Native
         }
 
         /// <summary>
+        /// Load a model from several GGUF files (llama_model_load_from_splits). The first path is the main file, which holds the
+        /// metadata. The others are its other parts, wherever they are: a file with the name of a numbered split
+        /// ({name}-%05d-of-%05d.gguf) replaces it, any other file is appended as an extra shard (e.g. an external per-layer
+        /// embedding table, the "--shard" / "--ple" option of llama.cpp). Numbered splits next to the main file are still found.
+        /// </summary>
+        /// <param name="paths">The main file, then the other parts</param>
+        /// <param name="lparams"></param>
+        /// <returns></returns>
+        /// <exception cref="RuntimeError"></exception>
+        public static unsafe SafeLlamaModelHandle LoadFromSplits(IReadOnlyList<string> paths, LLamaModelParams lparams)
+        {
+            if (paths.Count == 0)
+                throw new ArgumentException("At least one path is required", nameof(paths));
+
+            // Same checks as LoadFromFile, for every file.
+            foreach (var path in paths)
+                using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read))
+                    if (!fs.CanRead)
+                        throw new InvalidOperationException($"Model file '{path}' is not readable");
+
+            // llama.cpp reads its paths as UTF-8 (ggml_fopen).
+            var strings = new IntPtr[paths.Count];
+            try
+            {
+                for (var i = 0; i < paths.Count; i++)
+                {
+                    var bytes = Encoding.UTF8.GetBytes(paths[i]);
+                    strings[i] = System.Runtime.InteropServices.Marshal.AllocHGlobal(bytes.Length + 1);
+                    System.Runtime.InteropServices.Marshal.Copy(bytes, 0, strings[i], bytes.Length);
+                    System.Runtime.InteropServices.Marshal.WriteByte(strings[i], bytes.Length, 0);
+                }
+
+                SafeLlamaModelHandle handle;
+                fixed (IntPtr* first = strings)
+                    handle = llama_model_load_from_splits((byte**)first, (nuint)paths.Count, lparams);
+                if (handle.IsInvalid)
+                    throw new LoadWeightsFailedException(paths[0]);
+
+                return handle;
+            }
+            finally
+            {
+                foreach (var s in strings)
+                    if (s != IntPtr.Zero)
+                        System.Runtime.InteropServices.Marshal.FreeHGlobal(s);
+            }
+        }
+
+        /// <summary>
         /// Save this model to a file
         /// </summary>
         /// <param name="modelPath"></param>
@@ -201,8 +250,7 @@ namespace LLama.Native
         /// </summary>
         /// <returns></returns>
         [DllImport(NativeApi.libraryName, CallingConvention = CallingConvention.Cdecl)]
-        //todo: support llama_model_load_from_splits
-        private static extern unsafe SafeLlamaModelHandle llama_model_load_from_splits(char** paths, nuint nPaths, LLamaModelParams @params);
+        private static extern unsafe SafeLlamaModelHandle llama_model_load_from_splits(byte** paths, nuint nPaths, LLamaModelParams @params);
 
         /// <summary>
         /// Apply a LoRA adapter to a loaded model
